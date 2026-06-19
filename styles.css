@@ -183,6 +183,14 @@ button {
   margin-top: 12px;
 }
 
+.build-meta {
+  margin-top: 16px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(148, 163, 184, 0.2);
+  color: var(--muted);
+  font-size: 12px;
+}
+
 .avg-lap-line {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

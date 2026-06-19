@@ -8,6 +8,7 @@ const translations = {
     seconds: 'Секунди',
     start: 'Старт',
     pause: 'Пауза',
+    resume: 'Продовжити',
     reset: 'Скинути',
     lap: 'Коло',
     laps: 'Кола',
@@ -29,6 +30,7 @@ const translations = {
     sessionsHistory: 'Останні сесії',
     noSessions: 'Поки що немає збережених сесій',
     sessionTemplate: '{date} - Всього: {total}, Кіл: {laps}, Середнє: {avg}',
+    buildInfoTemplate: 'Версія {version} · Оновлено {date}',
     timerReady: 'Готово до старту',
     timerNeedMoreTime: 'Вкажи час більше 0',
     timerDone: 'Час вийшов'
@@ -42,6 +44,7 @@ const translations = {
     seconds: 'Seconds',
     start: 'Start',
     pause: 'Pause',
+    resume: 'Resume',
     reset: 'Reset',
     lap: 'Lap',
     laps: 'Laps',
@@ -63,6 +66,7 @@ const translations = {
     sessionsHistory: 'Recent sessions',
     noSessions: 'No saved sessions yet',
     sessionTemplate: '{date} - Total: {total}, Laps: {laps}, Avg: {avg}',
+    buildInfoTemplate: 'Version {version} · Updated {date}',
     timerReady: 'Ready to start',
     timerNeedMoreTime: 'Set time greater than 0',
     timerDone: 'Time is up'
@@ -102,10 +106,12 @@ const swReset = document.getElementById('swReset');
 const laps = document.getElementById('laps');
 const avgLapText = document.getElementById('avgLapText');
 const sessionHistory = document.getElementById('sessionHistory');
+const buildInfo = document.getElementById('buildInfo');
 const appRoot = document.querySelector('.app');
 
 const SESSION_HISTORY_KEY = 'kronoStopwatchSessionHistory';
 const SESSION_HISTORY_LIMIT = 8;
+const APP_VERSION = '1.0.0';
 
 function syncAnchorWidth() {
   const activeDisplay = stopwatchPanel.classList.contains('active') ? swDisplay : timerDisplay;
@@ -132,6 +138,28 @@ function updateLanguageUi() {
   setTimerStatus(timerStatus.dataset.statusKey || 'timerReady');
   renderAverageLap();
   renderSessionHistory();
+  updatePauseButtonLabel();
+  renderBuildInfo();
+}
+
+function renderBuildInfo() {
+  if (!buildInfo) return;
+  const modifiedAt = new Date(document.lastModified || Date.now());
+  const locale = currentLanguage === 'uk' ? 'uk-UA' : 'en-US';
+  const date = modifiedAt.toLocaleDateString(locale, {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  });
+
+  buildInfo.textContent = t('buildInfoTemplate')
+    .replace('{version}', APP_VERSION)
+    .replace('{date}', date);
+}
+
+function updatePauseButtonLabel() {
+  const canResume = !swInterval && swElapsed > 0;
+  swPause.textContent = canResume ? t('resume') : t('pause');
 }
 
 if (langBtn) {
@@ -327,14 +355,25 @@ swStart.addEventListener('click', () => {
   swStartAt = performance.now();
   renderStopwatch();
   swInterval = setInterval(renderStopwatch, 100);
+  updatePauseButtonLabel();
 });
 
 swPause.addEventListener('click', () => {
-  if (!swInterval) return;
-  clearInterval(swInterval);
-  swInterval = null;
-  swElapsed += performance.now() - swStartAt;
-  renderStopwatch();
+  if (swInterval) {
+    clearInterval(swInterval);
+    swInterval = null;
+    swElapsed += performance.now() - swStartAt;
+    renderStopwatch();
+    updatePauseButtonLabel();
+    return;
+  }
+
+  if (swElapsed > 0) {
+    swStartAt = performance.now();
+    swInterval = setInterval(renderStopwatch, 100);
+    renderStopwatch();
+    updatePauseButtonLabel();
+  }
 });
 
 swLap.addEventListener('click', () => {
@@ -377,6 +416,7 @@ swReset.addEventListener('click', () => {
   lapCounter = 0;
   renderAverageLap();
   syncAnchorWidth();
+  updatePauseButtonLabel();
 });
 
 updateLanguageUi();
@@ -384,6 +424,7 @@ setTimerStatus(timerStatus.dataset.statusKey || 'timerReady');
 renderAverageLap();
 renderStopwatch();
 renderSessionHistory();
+updatePauseButtonLabel();
 syncAnchorWidth();
 window.addEventListener('resize', syncAnchorWidth);
 
