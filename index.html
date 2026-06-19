@@ -16,7 +16,9 @@
           <h1>Krono Web</h1>
           <p data-i18n="subtitle">Браузерна версія: таймер і секундомір</p>
         </div>
-        <button id="langBtn" class="lang-btn" type="button">EN</button>
+        <div class="header-controls">
+          <button id="langBtn" class="lang-btn" type="button">EN</button>
+        </div>
       </div>
     </header>
 
@@ -41,7 +43,8 @@
     </section>
 
     <section id="stopwatchView" class="panel" aria-label="Stopwatch">
-      <p id="stopwatchDisplay" class="display">00:00:00.000</p>
+      <p id="currentLapLine" class="display compact">00:00:00.0</p>
+      <p id="stopwatchDisplay" class="display">00:00:00.0</p>
       <div class="buttons">
         <button id="swStart" type="button" data-i18n="start">Старт</button>
         <button id="swPause" type="button" data-i18n="pause">Пауза</button>
@@ -49,7 +52,17 @@
         <button id="swReset" type="button" data-i18n="reset">Скинути</button>
       </div>
       <p class="status" data-i18n="laps">Кола</p>
+      <div id="avgLapLine" class="avg-lap-line">
+        <span id="avgLapLabel" class="status" data-i18n="avgLapLabel">Середнє коло:</span>
+        <span id="avgLapText" class="status avg-lap-value">—</span>
+      </div>
+      <div class="lap-columns" aria-hidden="true">
+        <span data-i18n="lapFromStart">Від старту</span>
+        <span data-i18n="lapSplit">Коло</span>
+      </div>
       <ol id="laps" class="laps"></ol>
+      <p class="status" data-i18n="sessionsHistory">Останні сесії</p>
+      <ol id="sessionHistory" class="session-history"></ol>
     </section>
   </main>
 

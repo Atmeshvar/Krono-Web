@@ -1,9 +1,3 @@
-const tabTimer = document.getElementById('tabTimer');
-const tabStopwatch = document.getElementById('tabStopwatch');
-const timerView = document.getElementById('timerView');
-const stopwatchView = document.getElementById('stopwatchView');
-const langBtn = document.getElementById('langBtn');
-
 const translations = {
   uk: {
     subtitle: 'Браузерна версія: таймер і секундомір',
@@ -17,12 +11,27 @@ const translations = {
     reset: 'Скинути',
     lap: 'Коло',
     laps: 'Кола',
+    timerHours: 'Години',
+    timerMinutes: 'Хвилини',
+    timerSeconds: 'Секунди',
+    timerStart: 'Старт',
+    timerPause: 'Пауза',
+    timerReset: 'Скинути',
+    stopwatchStart: 'Старт',
+    stopwatchPause: 'Пауза',
+    stopwatchLap: 'Коло',
+    stopwatchReset: 'Скинути',
+    currentLapLabel: 'Поточне коло',
+    avgLapLabel: 'Середнє коло',
+    lapFromStart: 'Від старту',
+    lapSplit: 'Коло',
+    avgLapEmpty: '—',
+    sessionsHistory: 'Останні сесії',
+    noSessions: 'Поки що немає збережених сесій',
+    sessionTemplate: '{date} - Всього: {total}, Кіл: {laps}, Середнє: {avg}',
     timerReady: 'Готово до старту',
     timerNeedMoreTime: 'Вкажи час більше 0',
-    timerRunning: 'Працює...',
-    timerDone: 'Час вийшов',
-    timerPaused: 'Пауза',
-    timerReset: 'Скинуто'
+    timerDone: 'Час вийшов'
   },
   en: {
     subtitle: 'Browser version: timer and stopwatch',
@@ -36,40 +45,44 @@ const translations = {
     reset: 'Reset',
     lap: 'Lap',
     laps: 'Laps',
+    timerHours: 'Hours',
+    timerMinutes: 'Minutes',
+    timerSeconds: 'Seconds',
+    timerStart: 'Start',
+    timerPause: 'Pause',
+    timerReset: 'Reset',
+    stopwatchStart: 'Start',
+    stopwatchPause: 'Pause',
+    stopwatchLap: 'Lap',
+    stopwatchReset: 'Reset',
+    currentLapLabel: 'Current lap',
+    avgLapLabel: 'Average lap',
+    lapFromStart: 'From start',
+    lapSplit: 'Lap',
+    avgLapEmpty: '—',
+    sessionsHistory: 'Recent sessions',
+    noSessions: 'No saved sessions yet',
+    sessionTemplate: '{date} - Total: {total}, Laps: {laps}, Avg: {avg}',
     timerReady: 'Ready to start',
     timerNeedMoreTime: 'Set time greater than 0',
-    timerRunning: 'Running...',
-    timerDone: 'Time is up',
-    timerPaused: 'Paused',
-    timerReset: 'Reset'
+    timerDone: 'Time is up'
   }
 };
 
-let currentLanguage = localStorage.getItem('kronoLang') || 'uk';
+const STORAGE_LANG_KEY = 'kronoLanguage';
+let currentLanguage = localStorage.getItem(STORAGE_LANG_KEY) || 'uk';
+if (!translations[currentLanguage]) currentLanguage = 'uk';
 
 function t(key) {
-  return translations[currentLanguage][key] || translations.uk[key] || key;
+  return translations[currentLanguage][key] || key;
 }
 
-function updateLanguageUi() {
-  document.documentElement.lang = currentLanguage;
-  document.querySelectorAll('[data-i18n]').forEach(el => {
-    const key = el.getAttribute('data-i18n');
-    el.textContent = t(key);
-  });
-
-  if (timerStatus.dataset.statusKey) {
-    timerStatus.textContent = t(timerStatus.dataset.statusKey);
-  }
-
-  langBtn.textContent = currentLanguage === 'uk' ? 'EN' : 'UK';
-}
-
-function setLanguage(lang) {
-  currentLanguage = lang;
-  localStorage.setItem('kronoLang', lang);
-  updateLanguageUi();
-}
+const tabTimer = document.getElementById('tabTimer');
+const tabStopwatch = document.getElementById('tabStopwatch');
+const tabButtons = [tabTimer, tabStopwatch].filter(Boolean);
+const timerPanel = document.getElementById('timerView');
+const stopwatchPanel = document.getElementById('stopwatchView');
+const langBtn = document.getElementById('langBtn');
 
 const timerHours = document.getElementById('timerHours');
 const timerMinutes = document.getElementById('timerMinutes');
@@ -81,92 +94,129 @@ const timerPause = document.getElementById('timerPause');
 const timerReset = document.getElementById('timerReset');
 
 const swDisplay = document.getElementById('stopwatchDisplay');
+const currentLapLine = document.getElementById('currentLapLine');
 const swStart = document.getElementById('swStart');
 const swPause = document.getElementById('swPause');
 const swLap = document.getElementById('swLap');
 const swReset = document.getElementById('swReset');
 const laps = document.getElementById('laps');
+const avgLapText = document.getElementById('avgLapText');
+const sessionHistory = document.getElementById('sessionHistory');
+const appRoot = document.querySelector('.app');
 
-function setTimerStatus(statusKey) {
-  timerStatus.dataset.statusKey = statusKey;
-  timerStatus.textContent = t(statusKey);
+const SESSION_HISTORY_KEY = 'kronoStopwatchSessionHistory';
+const SESSION_HISTORY_LIMIT = 8;
+
+function syncAnchorWidth() {
+  const activeDisplay = stopwatchPanel.classList.contains('active') ? swDisplay : timerDisplay;
+  if (!activeDisplay) return;
+  const width = activeDisplay.getBoundingClientRect().width;
+  if (width > 0) {
+    appRoot.style.setProperty('--anchor-width', `${Math.ceil(width)}px`);
+  }
 }
 
-function setTab(timerActive) {
-  tabTimer.classList.toggle('active', timerActive);
-  tabStopwatch.classList.toggle('active', !timerActive);
-  timerView.classList.toggle('active', timerActive);
-  stopwatchView.classList.toggle('active', !timerActive);
+function updateLanguageUi() {
+  document.querySelectorAll('[data-i18n]').forEach(node => {
+    const key = node.dataset.i18n;
+    node.textContent = t(key);
+  });
+
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(node => {
+    const key = node.dataset.i18nPlaceholder;
+    node.placeholder = t(key);
+  });
+
+  langBtn.textContent = currentLanguage === 'uk' ? 'EN' : 'UK';
+  localStorage.setItem(STORAGE_LANG_KEY, currentLanguage);
+  setTimerStatus(timerStatus.dataset.statusKey || 'timerReady');
+  renderAverageLap();
+  renderSessionHistory();
 }
 
-tabTimer.addEventListener('click', () => setTab(true));
-tabStopwatch.addEventListener('click', () => setTab(false));
-langBtn.addEventListener('click', () => setLanguage(currentLanguage === 'uk' ? 'en' : 'uk'));
-
-function formatTimer(totalSec) {
-  const h = String(Math.floor(totalSec / 3600)).padStart(2, '0');
-  const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
-  const s = String(totalSec % 60).padStart(2, '0');
-  return `${h}:${m}:${s}`;
+if (langBtn) {
+  langBtn.addEventListener('click', () => {
+    currentLanguage = currentLanguage === 'uk' ? 'en' : 'uk';
+    updateLanguageUi();
+  });
 }
 
-function readTimerInput() {
-  const h = Math.max(0, Math.min(23, Number(timerHours.value) || 0));
-  const m = Math.max(0, Math.min(59, Number(timerMinutes.value) || 0));
-  const s = Math.max(0, Math.min(59, Number(timerSeconds.value) || 0));
-  timerHours.value = h;
-  timerMinutes.value = m;
-  timerSeconds.value = s;
-  return h * 3600 + m * 60 + s;
-}
+tabButtons.forEach(btn => {
+  btn.addEventListener('click', () => {
+    const target = btn.id === 'tabStopwatch' ? 'stopwatch' : 'timer';
+    const isStopwatch = target === 'stopwatch';
+    tabButtons.forEach(other => other.classList.toggle('active', other === btn));
+    timerPanel.classList.toggle('active', !isStopwatch);
+    stopwatchPanel.classList.toggle('active', isStopwatch);
+    appRoot.classList.toggle('stopwatch-active', isStopwatch);
 
-let timerRemaining = readTimerInput();
-let timerInterval = null;
-
-function renderTimer() {
-  timerDisplay.textContent = formatTimer(timerRemaining);
-}
-
-[timerHours, timerMinutes, timerSeconds].forEach(input => {
-  input.addEventListener('input', () => {
-    if (timerInterval) return;
-    timerRemaining = readTimerInput();
-    renderTimer();
+    if (isStopwatch) renderStopwatch();
+    syncAnchorWidth();
   });
 });
 
-renderTimer();
+function formatDuration(ms) {
+  const totalSeconds = Math.floor(ms / 1000);
+  const days = Math.floor(totalSeconds / 86400);
+  const hours = Math.floor((totalSeconds % 86400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  const tenths = Math.floor((ms % 1000) / 100);
+  const timePart = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}.${tenths}`;
+  return days > 0 ? `${days}d ${timePart}` : timePart;
+}
+
+let timerTotalMs = 0;
+let timerLeftMs = 0;
+let timerEndAt = 0;
+let timerInterval = null;
+
+function setTimerStatus(key) {
+  timerStatus.dataset.statusKey = key;
+  timerStatus.textContent = t(key);
+}
+
+function renderTimer() {
+  timerDisplay.textContent = formatDuration(Math.max(0, timerLeftMs));
+  syncAnchorWidth();
+}
 
 timerStart.addEventListener('click', () => {
   if (timerInterval) return;
-  if (timerRemaining <= 0) {
-    timerRemaining = readTimerInput();
-    renderTimer();
+
+  if (!timerLeftMs) {
+    const h = Number(timerHours.value || 0);
+    const m = Number(timerMinutes.value || 0);
+    const s = Number(timerSeconds.value || 0);
+    timerTotalMs = ((h * 3600) + (m * 60) + s) * 1000;
+    timerLeftMs = timerTotalMs;
   }
-  if (timerRemaining <= 0) {
+
+  if (timerLeftMs <= 0) {
     setTimerStatus('timerNeedMoreTime');
     return;
   }
-  setTimerStatus('timerRunning');
+
+  setTimerStatus('timerReady');
+  timerEndAt = performance.now() + timerLeftMs;
   timerInterval = setInterval(() => {
-    timerRemaining -= 1;
+    timerLeftMs = Math.max(0, Math.floor(timerEndAt - performance.now()));
     renderTimer();
-    if (timerRemaining <= 0) {
+
+    if (timerLeftMs <= 0) {
       clearInterval(timerInterval);
       timerInterval = null;
-      timerRemaining = 0;
-      renderTimer();
       setTimerStatus('timerDone');
-      if ('vibrate' in navigator) navigator.vibrate([120, 80, 120]);
     }
-  }, 1000);
+  }, 100);
 });
 
 timerPause.addEventListener('click', () => {
   if (!timerInterval) return;
   clearInterval(timerInterval);
   timerInterval = null;
-  setTimerStatus('timerPaused');
+  timerLeftMs = Math.max(0, Math.floor(timerEndAt - performance.now()));
+  renderTimer();
 });
 
 timerReset.addEventListener('click', () => {
@@ -174,22 +224,21 @@ timerReset.addEventListener('click', () => {
     clearInterval(timerInterval);
     timerInterval = null;
   }
-  timerRemaining = readTimerInput();
+  timerTotalMs = 0;
+  timerLeftMs = 0;
+  timerHours.value = '';
+  timerMinutes.value = '';
+  timerSeconds.value = '';
   renderTimer();
-  setTimerStatus('timerReset');
+  setTimerStatus('timerReady');
 });
-
-function formatStopwatch(ms) {
-  const hours = Math.floor(ms / 3600000);
-  const minutes = Math.floor((ms % 3600000) / 60000);
-  const seconds = Math.floor((ms % 60000) / 1000);
-  const millis = ms % 1000;
-  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}.${String(millis).padStart(3, '0')}`;
-}
 
 let swStartAt = 0;
 let swElapsed = 0;
 let swInterval = null;
+let lapTimes = [];
+let lastLapMark = 0;
+let lapCounter = 0;
 
 function getCurrentStopwatchMs() {
   if (!swInterval) return swElapsed;
@@ -197,14 +246,87 @@ function getCurrentStopwatchMs() {
 }
 
 function renderStopwatch() {
-  swDisplay.textContent = formatStopwatch(Math.floor(getCurrentStopwatchMs()));
+  const current = Math.floor(getCurrentStopwatchMs());
+  swDisplay.textContent = formatDuration(current);
+  currentLapLine.textContent = formatDuration(Math.max(0, current - lastLapMark));
+  syncAnchorWidth();
+}
+
+function renderAverageLap() {
+  if (!lapTimes.length) {
+    avgLapText.textContent = t('avgLapEmpty');
+    return;
+  }
+  const total = lapTimes.reduce((sum, lap) => sum + lap, 0);
+  avgLapText.textContent = formatDuration(Math.floor(total / lapTimes.length));
+}
+
+function loadSessionHistory() {
+  try {
+    const raw = localStorage.getItem(SESSION_HISTORY_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (error) {
+    return [];
+  }
+}
+
+function saveSessionHistory(list) {
+  localStorage.setItem(SESSION_HISTORY_KEY, JSON.stringify(list.slice(0, SESSION_HISTORY_LIMIT)));
+}
+
+function renderSessionHistory() {
+  sessionHistory.innerHTML = '';
+  const sessions = loadSessionHistory();
+
+  if (!sessions.length) {
+    const li = document.createElement('li');
+    li.className = 'session-empty';
+    li.textContent = t('noSessions');
+    sessionHistory.append(li);
+    return;
+  }
+
+  sessions.slice(0, SESSION_HISTORY_LIMIT).forEach(session => {
+    const li = document.createElement('li');
+    const date = new Date(session.endedAt).toLocaleString(currentLanguage === 'uk' ? 'uk-UA' : 'en-US');
+    li.textContent = t('sessionTemplate')
+      .replace('{date}', date)
+      .replace('{total}', formatDuration(session.totalMs))
+      .replace('{laps}', String(session.lapCount))
+      .replace('{avg}', formatDuration(session.avgLapMs));
+    sessionHistory.append(li);
+  });
+}
+
+function persistCurrentSession() {
+  const totalMs = Math.floor(getCurrentStopwatchMs());
+  if (totalMs <= 0) return;
+
+  const avgLapMs = lapTimes.length
+    ? Math.floor(lapTimes.reduce((sum, lap) => sum + lap, 0) / lapTimes.length)
+    : totalMs;
+
+  const next = [
+    {
+      endedAt: Date.now(),
+      totalMs,
+      lapCount: lapTimes.length,
+      avgLapMs
+    },
+    ...loadSessionHistory()
+  ];
+
+  saveSessionHistory(next);
+  renderSessionHistory();
 }
 
 swStart.addEventListener('click', () => {
   if (swInterval) return;
   swStartAt = performance.now();
   renderStopwatch();
-  swInterval = setInterval(renderStopwatch, 33);
+  swInterval = setInterval(renderStopwatch, 100);
 });
 
 swPause.addEventListener('click', () => {
@@ -217,23 +339,53 @@ swPause.addEventListener('click', () => {
 
 swLap.addEventListener('click', () => {
   const current = getCurrentStopwatchMs();
+  const lapDuration = Math.max(0, current - lastLapMark);
+  lastLapMark = current;
+  lapCounter += 1;
+  lapTimes.unshift(lapDuration);
+
   const li = document.createElement('li');
-  li.textContent = formatStopwatch(Math.floor(current));
+  li.className = 'lap-row';
+
+  const fromStart = document.createElement('span');
+  fromStart.className = 'lap-time lap-time-start';
+  fromStart.textContent = `${lapCounter}. ${formatDuration(Math.floor(current))}`;
+
+  const split = document.createElement('span');
+  split.className = 'lap-time lap-time-split';
+  split.textContent = formatDuration(Math.floor(lapDuration));
+
+  li.append(fromStart, split);
   laps.prepend(li);
+  renderAverageLap();
 });
 
 swReset.addEventListener('click', () => {
+  persistCurrentSession();
+
   if (swInterval) {
     clearInterval(swInterval);
     swInterval = null;
   }
+
   swElapsed = 0;
-  swDisplay.textContent = '00:00:00.000';
+  swDisplay.textContent = '00:00:00.0';
+  currentLapLine.textContent = '00:00:00.0';
   laps.innerHTML = '';
+  lapTimes = [];
+  lastLapMark = 0;
+  lapCounter = 0;
+  renderAverageLap();
+  syncAnchorWidth();
 });
 
 updateLanguageUi();
 setTimerStatus(timerStatus.dataset.statusKey || 'timerReady');
+renderAverageLap();
+renderStopwatch();
+renderSessionHistory();
+syncAnchorWidth();
+window.addEventListener('resize', syncAnchorWidth);
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
