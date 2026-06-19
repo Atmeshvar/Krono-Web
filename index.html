@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Krono Web</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+</head>
+<body>
+  <main class="app">
+    <header class="app-header">
+      <div class="header-row">
+        <div>
+          <h1>Krono Web</h1>
+          <p data-i18n="subtitle">Браузерна версія: таймер і секундомір</p>
+        </div>
+        <button id="langBtn" class="lang-btn" type="button">EN</button>
+      </div>
+    </header>
+
+    <section class="tabs">
+      <button id="tabTimer" class="tab active" type="button" data-i18n="tabTimer">Таймер</button>
+      <button id="tabStopwatch" class="tab" type="button" data-i18n="tabStopwatch">Секундомір</button>
+    </section>
+
+    <section id="timerView" class="panel active" aria-label="Timer">
+      <div class="inputs-row">
+        <label><span data-i18n="hours">Години</span> <input id="timerHours" type="number" min="0" max="23" value="0" /></label>
+        <label><span data-i18n="minutes">Хвилини</span> <input id="timerMinutes" type="number" min="0" max="59" value="1" /></label>
+        <label><span data-i18n="seconds">Секунди</span> <input id="timerSeconds" type="number" min="0" max="59" value="0" /></label>
+      </div>
+      <p id="timerDisplay" class="display">00:01:00</p>
+      <div class="buttons">
+        <button id="timerStart" type="button" data-i18n="start">Старт</button>
+        <button id="timerPause" type="button" data-i18n="pause">Пауза</button>
+        <button id="timerReset" type="button" data-i18n="reset">Скинути</button>
+      </div>
+      <p id="timerStatus" class="status" data-i18n="timerReady">Готово до старту</p>
+    </section>
+
+    <section id="stopwatchView" class="panel" aria-label="Stopwatch">
+      <p id="stopwatchDisplay" class="display">00:00:00.000</p>
+      <div class="buttons">
+        <button id="swStart" type="button" data-i18n="start">Старт</button>
+        <button id="swPause" type="button" data-i18n="pause">Пауза</button>
+        <button id="swLap" type="button" data-i18n="lap">Коло</button>
+        <button id="swReset" type="button" data-i18n="reset">Скинути</button>
+      </div>
+      <p class="status" data-i18n="laps">Кола</p>
+      <ol id="laps" class="laps"></ol>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
